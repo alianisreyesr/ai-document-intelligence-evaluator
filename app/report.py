@@ -23,7 +23,13 @@ def evaluate_batch(cases: list[dict[str, Any]]) -> dict[str, Any]:
         values = [float(r["metrics"][metric]) for r in results if r["metrics"][metric] is not None]
         averages[metric] = round(sum(values) / len(values), 4) if values else (None if total else 0)
     return {
-        "summary": {"total": total, "passed": passed, "failed": total - passed, "pass_rate": round(passed / total, 4) if total else 0},
+        "summary": {
+            "total": total,
+            "passed": passed,
+            "failed": total - passed,
+            "review_required": total - passed,
+            "pass_rate": round(passed / total, 4) if total else 0,
+        },
         "averages": averages,
         "failure_counts": dict(failures),
         "results": results,
