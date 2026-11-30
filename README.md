@@ -2,120 +2,145 @@
 
 [![CI](https://github.com/alianisreyesr/ai-document-intelligence-evaluator/actions/workflows/ci.yml/badge.svg)](https://github.com/alianisreyesr/ai-document-intelligence-evaluator/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/alianisreyesr/ai-document-intelligence-evaluator/actions/workflows/codeql.yml/badge.svg)](https://github.com/alianisreyesr/ai-document-intelligence-evaluator/actions/workflows/codeql.yml)
-![Python](https://img.shields.io/badge/Python-3.11_|_3.12-3776AB?style=flat-square&logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-evaluation_API-009688?style=flat-square&logo=fastapi&logoColor=white)
-![Streamlit](https://img.shields.io/badge/Streamlit-dashboard-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)
-![AI](https://img.shields.io/badge/Applied_AI-evaluation-6F42C1?style=flat-square)
-![License](https://img.shields.io/badge/License-MIT-2E7D32?style=flat-square)
+[![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-evaluation_API-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-dashboard-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![License](https://img.shields.io/badge/License-MIT-2E7D32?style=flat-square)](LICENSE)
 
-**Applied AI · RAG Evaluation · Evidence Grounding · Human Review**
+**A provider-neutral evaluation harness for document-grounded AI answers.** It makes answer quality measurable before a result is accepted: citation validity, evidence coverage, lexical groundedness, required-fact recall, retrieval recall@k, MRR, latency, cost, and an explicit human-review decision.
 
-A provider-neutral evaluation harness for document-question answering. It scores evidence coverage, citation validity, lexical groundedness, latency, and estimated cost before a result is accepted for human review.
-
-[Evaluation demo](#quick-start) · [Case study](docs/CASE_STUDY.md) · [Architecture](docs/ARCHITECTURE.md) · [Metrics](docs/METRICS.md) · [Source](https://github.com/alianisreyesr/ai-document-intelligence-evaluator)
-
-> **AI boundary:** The documents and answers are fictional. Scores support evaluation and triage; they do not prove factual correctness and must not replace qualified human review.
-
-## Portfolio preview
-
-![AI quality dashboard showing pass rate, citation validity, groundedness, golden-set results, and failure diagnostics](docs/assets/ai-quality-dashboard.png)
-
-The visual is generated from the synthetic golden set and the same deterministic scoring code exercised by the API and tests.
+> **Synthetic-data boundary:** every document, answer, and telemetry value in this repository is fictional. The scores are deterministic regression and triage signals; they do not prove factual correctness, safety, fairness, or production readiness.
 
 ## Why this project
 
-An AI application is not trustworthy because it produces fluent text. Teams need repeatable evidence about whether answers reference available sources, cover expected facts, remain grounded in retrieved context, and operate within latency and cost targets.
+Fluent RAG answers can still cite missing documents, omit expected evidence, invent unsupported language, or exceed an operating budget. This project turns those risks into a repeatable software contract:
 
-## Evaluation dimensions
-
-| Metric | Question answered |
-|---|---|
-| Citation validity | Do cited source identifiers exist? |
-| Evidence coverage | Were expected supporting documents cited? |
-| Groundedness proxy | How much answer language is supported by context? |
-| Required-fact recall | Did the answer include the expected facts? |
-| Retrieval recall@k | Did the ranked retrieval set contain the expected evidence? |
-| Mean reciprocal rank (MRR) | How early did the first relevant document appear? |
-| Latency | Did the response meet the service target? |
-| Estimated cost | Is the model interaction within budget? |
-
-## Architecture
-
-```mermaid
-flowchart LR
-  A["Synthetic evaluation cases"] --> B["Candidate answer adapter"]
-  C["Retrieved document context"] --> D["Deterministic evaluator"]
-  B --> D
-  D --> E["Metric record and decision"]
-  E --> H["Python / Streamlit quality dashboard"]
-  E -->|passes thresholds| F["Human review queue"]
-  E -->|fails thresholds| G["Failure analysis"]
+```text
+synthetic golden case -> deterministic scoring core -> metric record
+                                                   -> pass / human review
+                                                   -> HTML, JSON, API, CLI, dashboard
 ```
 
-## Quick start
+The evaluator is deliberately provider-neutral. A model or retriever only needs to produce the candidate answer, citations/ranking, and observed latency/cost fields.
+
+## Run it in one command
+
+From a fresh clone:
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements-dev.txt   # runtime deps live in requirements.txt
-python -m app.cli data/evaluation_cases.json
-python -m app.report --input data/evaluation_cases.json --output reports/evaluation-dashboard.html
-streamlit run dashboard.py
-python -m pytest
-ruff check . && mypy
-uvicorn app.main:app --reload
+docker compose up --build
 ```
 
-Example output:
+Open the interactive dashboard at <http://localhost:8501> or the API evidence view at <http://localhost:8000>. The API also exposes `/docs` for the OpenAPI contract.
+
+### Three-command quickstart
+
+```bash
+# 1. Build and start the API + Streamlit dashboard.
+docker compose up --build
+
+# 2. In another terminal, verify the API boundary.
+curl http://localhost:8000/health
+
+# 3. Run the bundled synthetic golden set through the same container image.
+docker compose run --rm api python -m app.cli data/evaluation_cases.json
+```
+
+Expected CLI output is generated from the checked-in dataset:
 
 ```text
 CASE-001 PASS citation_validity=1.00 coverage=1.00 groundedness=0.86 facts=1.00 latency_ms=420 cost_usd=0.0018
 CASE-002 FAIL citation_validity=0.50 coverage=0.50 groundedness=0.64 facts=0.50 latency_ms=1280 cost_usd=0.0042
 ```
 
-## API
+For local development, the equivalent commands are:
 
-- `GET /health` — runtime and AI boundary
-- `POST /api/evaluations` — evaluate a candidate answer and evidence
-- `GET /api/thresholds` — transparent acceptance thresholds
-- `GET /api/evaluations/history?limit=50` — most recent evaluation records (newest first, `limit` clamped to 1-100), including provider/model/prompt/retriever versions. Stored in bounded process memory (last 500); it is lost on restart and is per worker.
-- `GET /api/experiments/compare` — evaluation runs grouped by `provider::model_version` with run count, passes and pass rate, best first
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m pytest -q --cov=app --cov-fail-under=90
+```
 
-`POST /api/evaluations` also accepts optional `thresholds` overrides (ratios must be within 0-1, `latency_ms` and `cost_usd` non-negative) and `provider`, `model_version`, `prompt_version`, `retriever_version` metadata. Input is bounded: at most 100 items per list, 50,000 characters per text and a 1 MB request body (HTTP 413 above that). Metrics that are undefined for a case (no expected documents or no required facts) are returned as `null` (N/A) and do not count as failures. `k` (optional, 1-100) sets the recall@k cut-off over `candidate.retrieved_document_ids`; without it the whole ranking is used. Duplicate document ids are rejected with HTTP 422.
+## Architecture and data flow
 
-## What it demonstrates
+```mermaid
+flowchart LR
+  A["Synthetic golden cases"] --> B["Case loader"]
+  B --> C["Deterministic scoring core"]
+  D["Candidate answer + citations"] --> C
+  E["Retrieved document ranking"] --> C
+  F["Latency + cost telemetry"] --> C
+  C --> G["Metric record"]
+  G --> H{"Threshold decision"}
+  H -->|pass| I["Accepted for downstream review"]
+  H -->|fail| J["Human-review queue + diagnostics"]
+  G --> K["FastAPI"]
+  G --> L["CLI + HTML/JSON report"]
+  G --> M["Streamlit dashboard"]
+```
 
-- AI evaluation as tested software rather than a notebook-only experiment
-- Deterministic and explainable scoring
-- Provider-neutral request/response contracts
-- Per-case latency and cost observability
-- Batch pass-rate, average metric, retrieval diagnostics, and failure-frequency reporting
-- Versioned provider/model/prompt/retriever metadata with deterministic evaluation IDs
-- Bounded session history and model pass-rate comparison endpoints for reproducible demos
-- Threshold decisions and human-review routing
-- Interactive Python/Streamlit dashboard and self-contained HTML/JSON evaluation report
-- Synthetic golden dataset and regression tests
+The scoring function in `app/evaluator.py` is the single source of truth. The API, CLI, batch report, and dashboard call it rather than maintaining separate metric implementations. The API keeps only bounded, process-local history for reproducible demos; it is not a production persistence layer.
 
-## Limitations
+## Metrics
 
-Lexical overlap is a transparent baseline, not semantic entailment. Ranked recall@k and MRR now expose retrieval quality independently from answer quality. A production evaluation program would additionally use calibrated model-based graders, adversarial datasets, bias and safety testing, prompt/model versioning, privacy controls, monitoring, and sampled expert review.
+Let `D` be available document IDs, `C` cited IDs, `E` expected evidence IDs, `R` the ranked retrieved IDs, `A` the answer, and `T(x)` normalized content tokens.
 
-## Portfolio Ecosystem
-
-Related portfolio projects (synthetic data only):
-
-| Project | Domain Focus | Status |
+| Metric | Formula / interpretation | Pass rule |
 |---|---|---|
-| **[Quality Deviation Risk Monitor](https://github.com/alianisreyesr/quality-deviation-risk-monitor)** | Deviation prioritization & explainable risk scoring | ✅ Active |
-| **[CSV Evidence Tracker](https://github.com/alianisreyesr/csv-evidence-tracker)** | Requirements traceability, IQ/OQ/PQ test execution, audit trail | ✅ Active |
-| **[GxP Change Control](https://github.com/alianisreyesr/gxp-change-control)** | Controlled change lifecycle & approvals | ✅ Active |
-| **[Data Integrity Case File](https://github.com/alianisreyesr/data-integrity-case-file)** | ALCOA+ investigation, CAPA readiness, local AI triage | ✅ Active |
-| **[CSA Assurance Planner](https://github.com/alianisreyesr/csa-assurance-planner)** | Risk-based software assurance planning, FDA CSA alignment | ✅ Active |
-| **[GxP Batch Data Pipeline](https://github.com/alianisreyesr/gxp-batch-data-pipeline)** | Batch manufacturing pipeline — DuckDB · dbt · quality gates | ✅ Active |
-| **[AI Security Analyst](https://github.com/alianisreyesr/ai-security-analyst)** | Deterministic log detection, MITRE ATT&CK mapping, bounded AI summaries | ✅ Active |
-| **[Service Operations Command Center](https://github.com/alianisreyesr/service-operations-command-center)** | Incident intake, SLA targets, controlled transitions, audit events | ✅ Active |
-| **[Retail Operations Data Platform](https://github.com/alianisreyesr/retail-operations-data-platform)** | DuckDB analytics pipeline with tested quality gates | ✅ Active |
+| Citation validity | `|C ∩ D| / |C|` (`0` when no citations are supplied) | `>=` threshold |
+| Evidence coverage | `|C ∩ E| / |E|` | `>=` threshold; N/A when `E` is empty |
+| Groundedness proxy | `|T(A) ∩ T(context(C ∩ D))| / |T(A)|` | `>=` threshold |
+| Required-fact recall | required phrases found in `A` / required phrases | `>=` threshold; N/A when no facts are required |
+| Retrieval recall@k | `|R[:k] ∩ E| / |E|`; whole `R` when `k` is omitted | `>=` threshold; N/A when `E` is empty |
+| Retrieval MRR | `1 / rank(first ID in R ∩ E)`; `0` when no expected ID is retrieved | `>=` threshold; N/A when `E` is empty |
+| Latency | observed candidate latency in milliseconds | `<=` threshold |
+| Estimated cost | observed candidate cost in USD | `<=` threshold |
 
----
+Token metrics lowercase alphanumeric terms and remove a small documented stop-word set. N/A metrics are returned as `null`, excluded from averages, and do not create threshold failures. Full definitions and edge-case behavior live in [`docs/METRICS.md`](docs/METRICS.md).
+
+## Inspect the outputs
+
+- **FastAPI:** `GET /health`, `POST /api/evaluations`, `GET /api/thresholds`, `GET /api/evaluations/history`, and `GET /api/experiments/compare`.
+- **CLI:** `python -m app.cli data/evaluation_cases.json` prints one deterministic line per case.
+- **Reproducible report:** `python -m app.report --input data/evaluation_cases.json --output reports/evaluation-dashboard.html` writes self-contained HTML plus JSON.
+- **Dashboard:** the Streamlit app filters the golden-set review queue, compares quality dimensions, and shows failure frequencies.
+
+![AI Quality Dashboard showing the synthetic golden-set pass rate, quality metrics, and per-case comparison](docs/assets/ai-quality-dashboard.png)
+
+The screenshot is generated from the same deterministic evaluator and synthetic dataset used by the API and tests.
+
+## Quality gates
+
+```bash
+.venv/bin/ruff check .
+.venv/bin/mypy
+.venv/bin/python -m pytest -q --cov=app --cov-report=term-missing --cov-fail-under=90
+docker build -t ai-document-intelligence-evaluator:local .
+```
+
+GitHub Actions runs Ruff, mypy, the Python 3.11/3.12 test matrix with a 90% coverage gate, dependency auditing, secret scanning, CodeQL, and the container build. Dependencies are intentionally small: FastAPI/Uvicorn for the service, Streamlit/Pandas for the dashboard, and pytest/Ruff/mypy for development.
+
+## Repository map
+
+| Path | Purpose |
+|---|---|
+| `app/evaluator.py` | Metric definitions, thresholds, and per-case scoring |
+| `app/main.py` | FastAPI contracts, evaluation endpoint, history, and comparison API |
+| `app/report.py` | Batch aggregation and self-contained HTML/JSON report |
+| `app/cli.py` | Minimal terminal runner |
+| `dashboard.py` | Streamlit review dashboard |
+| `data/evaluation_cases.json` | Small synthetic golden set with passing and failing cases |
+| `tests/` | Metric, API, report, CLI, and dashboard regression tests |
+| `docs/` | Architecture, formulas, case study, audit notes, and screenshot |
+
+## Limitations and next steps
+
+Lexical overlap is a transparent baseline, not semantic entailment. It can miss valid paraphrases and cannot reliably detect contradictions. A production evaluation program should add calibrated model-based graders, adversarial and multilingual cases, expert-reviewed labels, retrieval diversity, privacy controls, subgroup analysis, authentication, durable storage, monitoring, and sampled human review.
+
+The next engineering extension is a provider adapter that converts real model/retriever traces into this contract without changing the scoring core.
+
+## Portfolio context
+
+This project is intentionally self-contained and synthetic. It demonstrates evaluation design, metric contracts, API boundaries, reproducible reporting, containerization, testing, and operational trade-off visibility without requiring a model provider or private documents.
 
 Built by [Alianis Reyes Reyes](https://www.linkedin.com/in/alianis-reyes-reyes/).

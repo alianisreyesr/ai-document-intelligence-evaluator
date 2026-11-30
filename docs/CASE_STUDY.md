@@ -2,24 +2,31 @@
 
 ## Problem
 
-Fluent answers can contain invalid citations, omit required evidence, introduce unsupported claims, or exceed operational cost and latency targets. A chatbot screenshot does not expose those risks.
+Fluent answers can contain invalid citations, omit expected evidence, introduce unsupported language, or exceed latency and cost targets. A chatbot screenshot does not expose those risks.
 
 ## Evaluation response
 
-This project treats evaluation as a repeatable software workflow. Each synthetic golden case contains available documents, expected evidence identifiers, required facts, and a candidate answer with citations and operational telemetry.
+Each synthetic golden case contains available documents, expected evidence identifiers, required facts, a candidate answer, citations/ranking, and observed operational telemetry. The same deterministic scorer is exercised by the API, CLI, report generator, Streamlit dashboard, and regression tests.
 
-## Decisions
+## Design decisions
 
-- Metrics are deterministic and inspectable before introducing model-based graders.
-- Citation existence and evidence coverage are separate measurements.
-- The groundedness baseline uses only validly cited context.
-- Latency and cost are evaluated alongside answer quality.
-- Threshold failures route a result to analysis and human review.
+- Start with deterministic, explainable metrics before introducing model-based graders.
+- Separate citation existence, expected-evidence coverage, and retrieval placement.
+- Ground the lexical baseline only in validly cited context.
+- Treat empty expected sets as N/A rather than vacuous perfect scores.
+- Evaluate latency and cost alongside answer-quality metrics.
+- Emit an explicit pass/review decision and preserve failure names for diagnosis.
+- Keep provider/model/prompt/retriever metadata at the API boundary without coupling the scorer to a vendor.
+
+## Reproduction
+
+```bash
+docker compose up --build
+docker compose run --rm api python -m app.report --input data/evaluation_cases.json --output reports/evaluation-dashboard.html
+```
+
+The bundled dataset intentionally produces one passing and one failing case. The CLI and generated report show the resulting 50% pass rate, 0.75 average citation validity, 0.75 average groundedness, 850 ms average latency, and $0.0030 average cost. These values are outputs of the checked-in deterministic code and dataset, not claims about a real model.
 
 ## Limitations
 
-Lexical groundedness cannot detect every contradiction or valid paraphrase. Production evaluation requires calibrated semantic graders, diverse expert-reviewed datasets, retrieval metrics, red-team cases, subgroup analysis, privacy controls, and continuous monitoring.
-
-## Verified result
-
-The synthetic golden set contains one passing case and one intentionally failing case. Ten automated tests verify metric behavior, configurable thresholds, API boundaries, interactive Streamlit rendering, batch aggregation, failure diagnostics, and HTML/JSON export. The demonstration report produces a 50% pass rate so reviewers can inspect both success and failure evidence.
+Lexical groundedness cannot detect every contradiction or valid paraphrase. Production evaluation would add calibrated semantic graders, diverse expert-reviewed datasets, adversarial and multilingual cases, retrieval diversity, subgroup analysis, privacy controls, authentication, durable history, monitoring, and sampled human review.
