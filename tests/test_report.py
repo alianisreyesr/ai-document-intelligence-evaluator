@@ -12,6 +12,7 @@ def test_batch_report_aggregates_failures():
     assert report["summary"] == {"total": 2, "passed": 1, "failed": 1, "pass_rate": 0.5}
     assert report["failure_counts"]["citation_validity"] == 1
     assert report["averages"]["latency_ms"] == 850.0
+    assert report["averages"]["retrieval_mrr"] == 1.0
 
 
 def test_report_exports_html_and_json(tmp_path: Path):
