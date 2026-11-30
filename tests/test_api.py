@@ -48,6 +48,8 @@ def test_evaluation_uses_default_thresholds_when_none_given():
     # latency_ms=2000 exceeds the default 1500ms threshold.
     assert "latency_ms" in body["failures"]
     assert body["passed"] is False
+    assert body["decision"] == "human_review"
+    assert body["review_required"] is True
 
 
 def test_evaluation_accepts_custom_thresholds():

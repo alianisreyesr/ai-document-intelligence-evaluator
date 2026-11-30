@@ -29,7 +29,7 @@ def result_frame(report: dict[str, Any]) -> pd.DataFrame:
         rows.append(
             {
                 "case_id": result["case_id"],
-                "decision": "Pass" if result["passed"] else "Human review",
+                "decision": "Pass" if result["decision"] == "pass" else "Human review",
                 **result["metrics"],
                 "failures": ", ".join(result["failures"]) or "None",
             }

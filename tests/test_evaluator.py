@@ -15,6 +15,8 @@ def test_tokenization_removes_common_stop_words():
 def test_grounded_candidate_passes():
     result = score_case(CASES[0])
     assert result["passed"] is True
+    assert result["decision"] == "pass"
+    assert result["review_required"] is False
     assert result["failures"] == []
     assert result["metrics"]["citation_validity"] == 1.0
     assert result["metrics"]["required_fact_recall"] == 1.0
@@ -66,6 +68,8 @@ def test_metric_formulas_cover_every_reported_metric():
 def test_unsupported_candidate_has_explainable_failures():
     result = score_case(CASES[1])
     assert result["passed"] is False
+    assert result["decision"] == "human_review"
+    assert result["review_required"] is True
     assert "citation_validity" in result["failures"]
     assert "evidence_coverage" in result["failures"]
     assert "required_fact_recall" in result["failures"]

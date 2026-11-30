@@ -121,4 +121,12 @@ def score_case(case: dict[str, Any], thresholds: Thresholds | None = None, k: in
         }.items()
         if not passed
     ]
-    return {"case_id": case["case_id"], "passed": not failures, "failures": failures, "metrics": metrics}
+    review_required = bool(failures)
+    return {
+        "case_id": case["case_id"],
+        "passed": not review_required,
+        "decision": "human_review" if review_required else "pass",
+        "review_required": review_required,
+        "failures": failures,
+        "metrics": metrics,
+    }
