@@ -9,7 +9,7 @@ from typing import Any
 TOKEN_PATTERN = re.compile(r"[a-z0-9]+")
 STOP_WORDS = {"a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "in", "is", "it", "of", "on", "or", "that", "the", "to", "was", "with"}
 
-# Single source of truth for the six scored metric names, so evaluator.py's
+# Single source of truth for the scored metric names, so evaluator.py's
 # failure dict and report.py's averages dict can't drift if a metric is
 # ever added, renamed, or removed.
 METRIC_NAMES = (
@@ -52,7 +52,7 @@ def score_case(case: dict[str, Any], thresholds: Thresholds | None = None, k: in
     ranking is used. Duplicate document ids raise ``ValueError``.
 
     Metrics that are undefined for the case (no expected documents for
-    evidence_coverage / retrieval_recall_at_k, no required facts for
+    evidence_coverage / retrieval_recall_at_k / retrieval_mrr, no required facts for
     required_fact_recall) are reported as ``None`` ("N/A") instead of a
     vacuous 1.0, and are not counted as threshold failures.
     """
@@ -70,10 +70,8 @@ def score_case(case: dict[str, Any], thresholds: Thresholds | None = None, k: in
     expected = set(case["expected_document_ids"])
     # Preserve ranking for retrieval metrics. Older fixtures remain supported:
     # citations are treated as the retrieved ranking when no explicit list exists.
-    retrieved = list(
-        case["candidate"].get("retrieved_document_ids")
-        or case["candidate"]["citations"]
-    )
+    explicit_ranking = case["candidate"].get("retrieved_document_ids")
+    retrieved = list(explicit_ranking if explicit_ranking is not None else case["candidate"]["citations"])
 
     citation_validity = len(valid_citations) / len(cited) if cited else 0.0
     evidence_coverage = len(valid_citations & expected) / len(expected) if expected else None
@@ -85,7 +83,9 @@ def score_case(case: dict[str, Any], thresholds: Thresholds | None = None, k: in
         (rank for rank, document_id in enumerate(retrieved, start=1) if document_id in expected),
         None,
     )
-    retrieval_mrr = 1.0 / first_relevant_rank if first_relevant_rank else 0.0
+    retrieval_mrr: float | None = 1.0 / first_relevant_rank if first_relevant_rank else 0.0
+    if not expected:
+        retrieval_mrr = None
 
     answer_tokens = tokens(case["candidate"]["answer"])
     context_tokens = tokens(" ".join(documents[document_id] for document_id in valid_citations))
@@ -101,7 +101,7 @@ def score_case(case: dict[str, Any], thresholds: Thresholds | None = None, k: in
         "citation_validity": round(citation_validity, 4),
         "evidence_coverage": _round(evidence_coverage),
         "retrieval_recall_at_k": _round(retrieval_recall_at_k),
-        "retrieval_mrr": round(retrieval_mrr, 4),
+        "retrieval_mrr": _round(retrieval_mrr),
         "groundedness": round(groundedness, 4),
         "required_fact_recall": _round(required_fact_recall),
         "latency_ms": latency_ms,
@@ -113,7 +113,7 @@ def score_case(case: dict[str, Any], thresholds: Thresholds | None = None, k: in
             "citation_validity": citation_validity >= limits.citation_validity,
             "evidence_coverage": evidence_coverage is None or evidence_coverage >= limits.evidence_coverage,
             "retrieval_recall_at_k": retrieval_recall_at_k is None or retrieval_recall_at_k >= limits.retrieval_recall_at_k,
-            "retrieval_mrr": retrieval_mrr >= limits.retrieval_mrr,
+            "retrieval_mrr": retrieval_mrr is None or retrieval_mrr >= limits.retrieval_mrr,
             "groundedness": groundedness >= limits.groundedness,
             "required_fact_recall": required_fact_recall is None or required_fact_recall >= limits.required_fact_recall,
             "latency_ms": latency_ms <= limits.latency_ms,

@@ -38,7 +38,7 @@ def render_dashboard(report: dict[str, Any]) -> str:
     summary = report["summary"]
     averages = report["averages"]
     result_rows = "".join(
-        f"<tr><td>{html.escape(str(result['case_id']))}</td><td><span class='status {'pass' if result['passed'] else 'fail'}'>{'Pass' if result['passed'] else 'Review'}</span></td><td>{result['metrics']['citation_validity']:.2f}</td><td>{_fmt(result['metrics']['retrieval_recall_at_k'])}</td><td>{result['metrics']['retrieval_mrr']:.2f}</td><td>{result['metrics']['groundedness']:.2f}</td><td>{_fmt(result['metrics']['required_fact_recall'])}</td><td>{result['metrics']['latency_ms']} ms</td><td>${result['metrics']['cost_usd']:.4f}</td></tr>"
+        f"<tr><td>{html.escape(str(result['case_id']))}</td><td><span class='status {'pass' if result['passed'] else 'fail'}'>{'Pass' if result['passed'] else 'Review'}</span></td><td>{result['metrics']['citation_validity']:.2f}</td><td>{_fmt(result['metrics']['retrieval_recall_at_k'])}</td><td>{_fmt(result['metrics']['retrieval_mrr'])}</td><td>{result['metrics']['groundedness']:.2f}</td><td>{_fmt(result['metrics']['required_fact_recall'])}</td><td>{result['metrics']['latency_ms']} ms</td><td>${result['metrics']['cost_usd']:.4f}</td></tr>"
         for result in report["results"]
     )
     failure_rows = "".join(
