@@ -84,3 +84,12 @@ jobs:
 
       - name: Audit Python runtime dependencies
         run: pip-audit -r requirements.txt --strict
+
+  container:
+    name: Container build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build runtime image
+        run: docker build --tag ai-document-intelligence-evaluator:${{ github.sha }} .
