@@ -33,6 +33,8 @@ docker compose up --build
 
 Open the interactive dashboard at <http://localhost:8501> or the API evidence view at <http://localhost:8000>. The API also exposes `/docs` for the OpenAPI contract.
 
+`make run` is an equivalent shortcut when GNU Make is available.
+
 ### Three-command quickstart
 
 ```bash
