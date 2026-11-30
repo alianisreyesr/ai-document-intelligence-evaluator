@@ -27,6 +27,8 @@ docker compose run --rm api python -m app.report --input data/evaluation_cases.j
 
 The bundled dataset intentionally produces one passing and one failing case. The CLI and generated report show the resulting 50% pass rate, 0.75 average citation validity, 0.75 average groundedness, 850 ms average latency, and $0.0030 average cost. These values are outputs of the checked-in deterministic code and dataset, not claims about a real model.
 
+The JSON snapshot at [`docs/evaluation-report.json`](evaluation-report.json) is committed for inspection and can be regenerated with the report command above.
+
 ## Limitations
 
 Lexical groundedness cannot detect every contradiction or valid paraphrase. Production evaluation would add calibrated semantic graders, diverse expert-reviewed datasets, adversarial and multilingual cases, retrieval diversity, subgroup analysis, privacy controls, authentication, durable history, monitoring, and sampled human review.

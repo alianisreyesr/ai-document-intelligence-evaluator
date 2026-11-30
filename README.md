@@ -105,6 +105,7 @@ Token metrics lowercase alphanumeric terms and remove a small documented stop-wo
 - **FastAPI:** `GET /health`, `POST /api/evaluations`, `GET /api/thresholds`, `GET /api/evaluations/history`, and `GET /api/experiments/compare`. Evaluation responses include `decision` (`pass` or `human_review`) and `review_required` alongside the metric failures.
 - **CLI:** `python -m app.cli data/evaluation_cases.json` prints one deterministic line per case.
 - **Reproducible report:** `python -m app.report --input data/evaluation_cases.json --output reports/evaluation-dashboard.html` writes self-contained HTML plus JSON.
+- **Inspectable snapshot:** [`docs/evaluation-report.json`](docs/evaluation-report.json) is a checked-in report generated from the bundled dataset.
 - **Dashboard:** the Streamlit app filters the golden-set review queue, compares quality dimensions, and shows failure frequencies.
 
 ![AI Quality Dashboard showing the synthetic golden-set pass rate, quality metrics, and per-case comparison](docs/assets/ai-quality-dashboard.png)
