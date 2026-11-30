@@ -9,6 +9,9 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt \
     && useradd --system --create-home --uid 10001 app
 
+RUN mkdir -p /app/reports \
+    && chown app:app /app/reports
+
 COPY --chown=app:app . .
 
 USER app
