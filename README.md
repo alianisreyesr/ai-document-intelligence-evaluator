@@ -1,15 +1,31 @@
 # AI Document Intelligence Evaluator
 
+<div align="center">
+
 [![CI](https://github.com/alianisreyesr/ai-document-intelligence-evaluator/actions/workflows/ci.yml/badge.svg)](https://github.com/alianisreyesr/ai-document-intelligence-evaluator/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/alianisreyesr/ai-document-intelligence-evaluator/actions/workflows/codeql.yml/badge.svg)](https://github.com/alianisreyesr/ai-document-intelligence-evaluator/actions/workflows/codeql.yml)
+[![Release](https://img.shields.io/badge/Release-v0.1.0-2E7D32?style=flat-square)](https://github.com/alianisreyesr/ai-document-intelligence-evaluator/releases/tag/v0.1.0)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-0284c7?style=flat-square&logo=githubpages&logoColor=white)](https://alianisreyesr.github.io/ai-document-intelligence-evaluator/)
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-evaluation_API-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-dashboard-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![License](https://img.shields.io/badge/License-MIT-2E7D32?style=flat-square)](LICENSE)
 
-**A provider-neutral evaluation harness for document-grounded AI answers.** It makes answer quality measurable before a result is accepted: citation validity, evidence coverage, lexical groundedness, required-fact recall, retrieval recall@k, MRR, latency, cost, and an explicit human-review decision.
+**RAG Evaluation · Groundedness · Citation Validity · Recall@k · Human-Review Routing**
+
+*A provider-neutral evaluation harness for document-grounded AI answers — making answer quality measurable before a result is accepted.*
+
+[**Live Demo**](https://alianisreyesr.github.io/ai-document-intelligence-evaluator/) · [Preview](#portfolio-preview) · [Quick start](#run-it-in-one-command) · [Architecture](#architecture-and-data-flow) · [Metrics](docs/METRICS.md)
+
+</div>
 
 > **Synthetic-data boundary:** every document, answer, and telemetry value in this repository is fictional. The scores are deterministic regression and triage signals; they do not prove factual correctness, safety, fairness, or production readiness.
+
+## Portfolio preview
+
+![Interactive AI Document Intelligence Evaluator preview showing quality gate thresholds, citations, and per-case metrics](docs/assets/ai-quality-dashboard.png)
+
+Try the [**interactive GitHub Pages explorer**](https://alianisreyesr.github.io/ai-document-intelligence-evaluator/) to adjust quality-gate thresholds live or run the full FastAPI + Streamlit suite locally.
 
 ## Why this project
 
@@ -106,11 +122,7 @@ Token metrics lowercase alphanumeric terms and remove a small documented stop-wo
 - **CLI:** `python -m app.cli data/evaluation_cases.json` prints one deterministic line per case.
 - **Reproducible report:** `python -m app.report --input data/evaluation_cases.json --output reports/evaluation-dashboard.html` writes self-contained HTML plus JSON.
 - **Inspectable snapshot:** [`docs/evaluation-report.json`](docs/evaluation-report.json) is a checked-in report generated from the bundled dataset.
-- **Dashboard:** the Streamlit app filters the golden-set review queue, compares quality dimensions, and shows failure frequencies.
-
-![AI Quality Dashboard showing the synthetic golden-set pass rate, quality metrics, and per-case comparison](docs/assets/ai-quality-dashboard.png)
-
-The screenshot is generated from the same deterministic evaluator and synthetic dataset used by the API and tests.
+- **Dashboard:** the Streamlit app filters the golden-set review queue, compares quality dimensions, and shows failure frequencies. See the [Portfolio preview](#portfolio-preview) above or explore the [live interactive demo](https://alianisreyesr.github.io/ai-document-intelligence-evaluator/).
 
 ## Quality gates
 
